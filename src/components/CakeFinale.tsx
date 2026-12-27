@@ -15,20 +15,29 @@ interface Particle {
   rotation: number;
   vr: number;
   alpha: number;
+  kind: 'confetti' | 'spark';
 }
 
 export function CakeFinale({ onWishMade }: CakeFinaleProps) {
-  const [blown, setBlown] = useState(false);
+  const [lit, setLit] = useState<boolean[]>([true, true, true, true, true]);
+  const [celebrated, setCelebrated] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
+  const litCount = lit.filter(Boolean).length;
+  const allBlown = litCount === 0;
+
   useEffect(() => {
-    if (!blown) return;
+    if (allBlown && !celebrated) {
+      setCelebrated(true);
+      onWishMade();
+    }
+  }, [allBlown, celebrated, onWishMade]);
+
+  useEffect(() => {
+    if (!allBlown) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const prefersReduced = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
-    if (prefersReduced) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -39,18 +48,38 @@ export function CakeFinale({ onWishMade }: CakeFinaleProps) {
     canvas.height = rect.height * dpr;
     ctx.scale(dpr, dpr);
 
-    const palette = ['#e3c790', '#cfa968', '#f6f0e3', '#9db4a3'];
-    const particles: Particle[] = Array.from({ length: 64 }, (_, i) => ({
-      x: rect.width * (0.2 + ((i * 19) % 60) / 100),
-      y: rect.height * 0.25 + (Math.random() - 0.5) * 40,
-      vx: (Math.random() - 0.5) * 4.2,
-      vy: -3.2 - Math.random() * 4.5,
-      size: 4 + Math.random() * 5,
-      color: palette[i % palette.length],
-      rotation: Math.random() * Math.PI * 2,
-      vr: (Math.random() - 0.5) * 0.14,
-      alpha: 1,
-    }));
+    const palette = ['#f4dfb2', '#e3c790', '#cfa968', '#f6f0e3', '#9db4a3'];
+    const particles: Particle[] = [];
+
+    const spawnBurst = (cx: number, cy: number, count: number, kind: 'confetti' | 'spark') => {
+      for (let i = 0; i < count; i += 1) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+        const speed = kind === 'spark' ? 2.4 + Math.random() * 4.8 : 1.5 + Math.random() * 4.2;
+        particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - (kind === 'confetti' ? 3.4 : 1.2),
+          size: kind === 'spark' ? 2.4 + Math.random() * 2.2 : 5 + Math.random() * 5,
+          color: palette[i % palette.length],
+          rotation: Math.random() * Math.PI * 2,
+          vr: (Math.random() - 0.5) * 0.16,
+          alpha: 1,
+          kind,
+        });
+      }
+    };
+
+    // Main center burst + staggered twin starlight firework bursts
+    spawnBurst(rect.width * 0.5, rect.height * 0.32, 60, 'confetti');
+    spawnBurst(rect.width * 0.5, rect.height * 0.24, 38, 'spark');
+
+    const t1 = window.setTimeout(() => {
+      spawnBurst(rect.width * 0.24, rect.height * 0.22, 34, 'spark');
+    }, 260);
+    const t2 = window.setTimeout(() => {
+      spawnBurst(rect.width * 0.76, rect.height * 0.2, 34, 'spark');
+    }, 520);
 
     let raf = 0;
     const frame = () => {
@@ -58,22 +87,28 @@ export function CakeFinale({ onWishMade }: CakeFinaleProps) {
       let alive = false;
 
       for (const p of particles) {
-        p.vy += 0.11;
-        p.vx *= 0.992;
+        p.vy += p.kind === 'spark' ? 0.065 : 0.1;
+        p.vx *= 0.988;
         p.x += p.vx;
         p.y += p.vy;
         p.rotation += p.vr;
-        if (p.y > rect.height * 0.72) {
-          p.alpha -= 0.018;
-        }
+        p.alpha -= p.kind === 'spark' ? 0.015 : 0.0085;
+
         if (p.alpha > 0.02) {
           alive = true;
           ctx.save();
           ctx.globalAlpha = Math.max(0, p.alpha);
           ctx.translate(p.x, p.y);
-          ctx.rotate(p.rotation);
-          ctx.fillStyle = p.color;
-          ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size * 0.55);
+          if (p.kind === 'spark') {
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.rotate(p.rotation);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size * 0.55);
+          }
           ctx.restore();
         }
       }
@@ -84,13 +119,29 @@ export function CakeFinale({ onWishMade }: CakeFinaleProps) {
     };
 
     raf = window.requestAnimationFrame(frame);
-    return () => window.cancelAnimationFrame(raf);
-  }, [blown]);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.cancelAnimationFrame(raf);
+    };
+  }, [allBlown]);
 
-  const handleToggleCandles = () => {
-    const next = !blown;
-    setBlown(next);
-    if (next) onWishMade();
+  const blowSingleCandle = (index: number) => {
+    setLit((prev) => prev.map((v, i) => (i === index ? false : v)));
+  };
+
+  const handleBlowAllOrRelight = () => {
+    if (allBlown) {
+      setLit([true, true, true, true, true]);
+      setCelebrated(false);
+      return;
+    }
+    lit.forEach((isLit, i) => {
+      if (!isLit) return;
+      window.setTimeout(() => {
+        setLit((prev) => prev.map((v, idx) => (idx === i ? false : v)));
+      }, i * 85);
+    });
   };
 
   const candlePositions = [110, 135, 160, 185, 210];
@@ -100,11 +151,11 @@ export function CakeFinale({ onWishMade }: CakeFinaleProps) {
       id="wish"
       className="relative px-4 sm:px-6 pt-20 pb-28 sm:py-28 max-w-3xl mx-auto text-center overflow-hidden"
     >
-      {/* Canvas gold-leaf celebration */}
+      {/* Multi-burst fireworks & confetti canvas */}
       <canvas
         ref={canvasRef}
         aria-hidden
-        className="pointer-events-none absolute inset-0 w-full h-full z-20"
+        className="pointer-events-none fixed inset-0 w-full h-full z-50"
       />
 
       <div className="reveal relative z-10">
@@ -118,33 +169,22 @@ export function CakeFinale({ onWishMade }: CakeFinaleProps) {
           <span className="w-1.5 h-1.5 rotate-45 bg-brass inline-block" />
         </div>
         <p className="mt-5 text-cream/75 text-sm sm:text-base max-w-md mx-auto leading-relaxed font-light">
-          Think of something you truly want this year — then tap the cake to
-          extinguish all five candles.
+          Tap individual candles one by one — or press below to blow them all
+          out together.
         </p>
       </div>
 
       {/* Custom Illustrated SVG Two-Tier Cake */}
       <div className="reveal relative z-10 mt-10">
-        <button
-          id="cake-blow-btn"
-          type="button"
-          onClick={handleToggleCandles}
-          aria-pressed={blown}
-          aria-label={
-            blown
-              ? 'Relight the birthday candles'
-              : 'Make a wish and blow out the birthday candles'
-          }
-          className="group mx-auto block w-full max-w-[300px] focus:outline-none focus-visible:ring-2 focus-visible:ring-brass rounded-3xl p-2 transition-transform active:scale-[0.98]"
-        >
+        <div className="mx-auto w-full max-w-[310px] rounded-3xl p-2">
           <svg
             viewBox="0 0 320 260"
-            className="w-full h-auto drop-shadow-[0_24px_48px_rgba(0,0,0,0.65)]"
+            className="w-full h-auto drop-shadow-[0_26px_52px_rgba(0,0,0,0.68)]"
           >
             <defs>
               <radialGradient id="flameGlow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#fff3c4" stopOpacity="0.9" />
-                <stop offset="50%" stopColor="#cfa968" stopOpacity="0.32" />
+                <stop offset="0%" stopColor="#fff3c4" stopOpacity="0.92" />
+                <stop offset="50%" stopColor="#cfa968" stopOpacity="0.34" />
                 <stop offset="100%" stopColor="#cfa968" stopOpacity="0" />
               </radialGradient>
               <linearGradient id="cakeFrosting" x1="0" y1="0" x2="0" y2="1">
@@ -158,75 +198,98 @@ export function CakeFinale({ onWishMade }: CakeFinaleProps) {
               </linearGradient>
             </defs>
 
-            {/* Ambient candle halo */}
-            {!blown && (
+            {/* Ambient candle halo scales with remaining lit candles */}
+            {litCount > 0 && (
               <ellipse
                 cx="160"
                 cy="58"
-                rx="88"
+                rx={35 + litCount * 11}
                 ry="34"
                 fill="url(#flameGlow)"
+                opacity={0.35 + litCount * 0.13}
               />
             )}
 
-            {/* Five Candles */}
-            {candlePositions.map((cx, i) => (
-              <g key={cx}>
-                {/* Candle body */}
-                <rect
-                  x={cx - 4}
-                  y={64}
-                  width={8}
-                  height={36}
-                  rx={3}
-                  fill="#f6f0e3"
-                  stroke="#cfa968"
-                  strokeWidth="0.9"
-                />
-                <path
-                  d={`M${cx - 4} 73l8 4M${cx - 4} 83l8 4M${cx - 4} 93l8 4`}
-                  stroke="#cfa968"
-                  strokeWidth="1.2"
-                  strokeOpacity="0.65"
-                />
-                {/* Wick */}
-                <line
-                  x1={cx}
-                  y1={58}
-                  x2={cx}
-                  y2={64}
-                  stroke="#2b2419"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                />
-                {/* Flame OR rising smoke */}
-                {!blown ? (
-                  <g
-                    className="candle-flame"
-                    style={{ animationDelay: `${i * 0.18}s` }}
-                  >
-                    <path
-                      d={`M${cx} 40 C${cx + 5.5} 48 ${cx + 4.5} 57 ${cx} 58 C${cx - 4.5} 57 ${cx - 5.5} 48 ${cx} 40Z`}
-                      fill="#e8a948"
-                    />
-                    <path
-                      d={`M${cx} 45 C${cx + 2.8} 50 ${cx + 2.3} 55 ${cx} 56 C${cx - 2.3} 55 ${cx - 2.8} 50 ${cx} 45Z`}
-                      fill="#fff6d6"
-                    />
-                  </g>
-                ) : (
-                  <path
-                    d={`M${cx} 56 Q${cx - 4} 46 ${cx + 2} 37 Q${cx + 6} 29 ${cx} 20`}
-                    fill="none"
-                    stroke="#d7d2c7"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                    className="smoke-wisp"
-                    style={{ animationDelay: `${i * 0.1}s` }}
+            {/* Five Individually Interactive Candles */}
+            {candlePositions.map((cx, i) => {
+              const isLit = lit[i];
+              return (
+                <g
+                  key={cx}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={
+                    isLit
+                      ? `Blow out candle ${i + 1}`
+                      : `Candle ${i + 1} extinguished`
+                  }
+                  onClick={() => blowSingleCandle(i)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      blowSingleCandle(i);
+                    }
+                  }}
+                  className="cursor-pointer focus:outline-none"
+                >
+                  {/* Generous invisible hit area for easy mobile tapping */}
+                  <rect x={cx - 11} y={32} width={22} height={70} fill="transparent" />
+
+                  {/* Candle body */}
+                  <rect
+                    x={cx - 4}
+                    y={64}
+                    width={8}
+                    height={36}
+                    rx={3}
+                    fill="#f6f0e3"
+                    stroke="#cfa968"
+                    strokeWidth="0.9"
                   />
-                )}
-              </g>
-            ))}
+                  <path
+                    d={`M${cx - 4} 73l8 4M${cx - 4} 83l8 4M${cx - 4} 93l8 4`}
+                    stroke="#cfa968"
+                    strokeWidth="1.2"
+                    strokeOpacity="0.65"
+                  />
+                  {/* Wick */}
+                  <line
+                    x1={cx}
+                    y1={58}
+                    x2={cx}
+                    y2={64}
+                    stroke="#2b2419"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                  {/* Flame OR rising smoke */}
+                  {isLit ? (
+                    <g
+                      className="candle-flame"
+                      style={{ animationDelay: `${i * 0.18}s` }}
+                    >
+                      <path
+                        d={`M${cx} 40 C${cx + 5.5} 48 ${cx + 4.5} 57 ${cx} 58 C${cx - 4.5} 57 ${cx - 5.5} 48 ${cx} 40Z`}
+                        fill="#e8a948"
+                      />
+                      <path
+                        d={`M${cx} 45 C${cx + 2.8} 50 ${cx + 2.3} 55 ${cx} 56 C${cx - 2.3} 55 ${cx - 2.8} 50 ${cx} 45Z`}
+                        fill="#fff6d6"
+                      />
+                    </g>
+                  ) : (
+                    <path
+                      d={`M${cx} 56 Q${cx - 4} 46 ${cx + 2} 37 Q${cx + 6} 29 ${cx} 20`}
+                      fill="none"
+                      stroke="#d7d2c7"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                      className="smoke-wisp"
+                    />
+                  )}
+                </g>
+              );
+            })}
 
             {/* Upper Tier */}
             <rect
@@ -239,7 +302,6 @@ export function CakeFinale({ onWishMade }: CakeFinaleProps) {
               stroke="#cfa968"
               strokeWidth="1.2"
             />
-            {/* Upper Scalloped Icing */}
             <path
               d="M92 108 Q109 121 126 108 Q143 121 160 108 Q177 121 194 108 Q211 121 228 108"
               fill="none"
@@ -267,7 +329,6 @@ export function CakeFinale({ onWishMade }: CakeFinaleProps) {
               stroke="#cfa968"
               strokeWidth="1.2"
             />
-            {/* Delicate botanical wreath garland on lower tier */}
             <path
               d="M72 174 Q116 192 160 174 Q204 192 248 174"
               fill="none"
@@ -311,27 +372,43 @@ export function CakeFinale({ onWishMade }: CakeFinaleProps) {
             />
             <ellipse cx="160" cy="245" rx="46" ry="5.5" fill="url(#brassRim)" />
           </svg>
+        </div>
+
+        <button
+          id="cake-blow-btn"
+          type="button"
+          onClick={handleBlowAllOrRelight}
+          aria-pressed={allBlown}
+          className="mt-4 inline-flex items-center gap-2.5 rounded-full border border-brass/55 bg-brass/15 px-7 py-3 text-xs font-medium tracking-[0.22em] uppercase text-champagne transition-all duration-300 hover:bg-brass hover:text-night hover:scale-[1.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-brass"
+        >
+          <span>
+            {allBlown
+              ? 'Relight the Candles'
+              : litCount < 5
+                ? `Blow Remaining ${litCount} Candles`
+                : 'Make a Wish & Blow Out Candles'}
+          </span>
         </button>
 
         <p
           id="cake-status-label"
-          className="mt-4 tracking-[0.32em] text-[11px] uppercase text-brass font-medium"
+          className="mt-4 tracking-[0.3em] text-[11px] uppercase text-brass/85 font-medium"
         >
-          {blown
-            ? 'Candles extinguished · Tap cake to relight'
-            : 'Tap the cake to blow out the candles'}
+          {allBlown
+            ? 'Your wish is on its way'
+            : `${litCount} of 5 candles lit`}
         </p>
       </div>
 
       {/* Closing Dedication Card */}
       <div
         className={`relative z-10 mt-16 transition-all duration-700 ${
-          blown ? 'opacity-100 translate-y-0' : 'opacity-90'
+          allBlown ? 'opacity-100 translate-y-0 scale-100' : 'opacity-90'
         }`}
       >
         <div className="editorial-surface rounded-3xl p-8 sm:p-12">
           <p className="text-[10px] tracking-[0.35em] uppercase text-brass">
-            {blown ? 'Your Wish Is On Its Way' : 'Always'}
+            {allBlown ? 'Your Wish Is On Its Way' : 'Always'}
           </p>
           <h3 className="mt-4 text-4xl sm:text-6xl font-medium leading-[1.06] text-ivory">
             Happy Birthday,

@@ -1,20 +1,67 @@
+import { useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { PHOTOS } from '../photos';
 import { STORY_CONFIG } from '../config';
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface HeroSectionProps {
   onScrollNext: () => void;
 }
 
 export function HeroSection({ onScrollNext }: HeroSectionProps) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const bgRef = useRef<HTMLImageElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    const bg = bgRef.current;
+    const content = contentRef.current;
+    if (!section || !bg || !content) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const ctx = gsap.context(() => {
+      gsap.to(bg, {
+        yPercent: 16,
+        scale: 1.14,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: section,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: true,
+        },
+      });
+
+      gsap.to(content, {
+        y: -52,
+        opacity: 0.15,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: section,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: true,
+        },
+      });
+    }, section);
+
+    return () => ctx.revert();
+  }, []);
+
   return (
     <section
+      ref={sectionRef}
       id="arrival"
       className="relative min-h-[100svh] flex flex-col justify-end overflow-hidden pt-16"
     >
       <img
+        ref={bgRef}
         src={PHOTOS['photo-01.webp']}
         alt="Watercolor painting of misty green mountains at sunrise, framed by tea leaves"
-        className="kenburns absolute inset-0 w-full h-full object-cover object-center"
+        className="kenburns absolute inset-0 w-full h-full object-cover object-center will-change-transform"
       />
 
       {/* Multi-stop gradient scrim ensuring crisp legibility across desktop and mobile */}
@@ -27,7 +74,10 @@ export function HeroSection({ onScrollNext }: HeroSectionProps) {
         }}
       />
 
-      <div className="relative z-10 max-w-4xl mx-auto w-full text-center px-5 pb-14 sm:pb-20 pt-24">
+      <div
+        ref={contentRef}
+        className="relative z-10 max-w-4xl mx-auto w-full text-center px-5 pb-12 sm:pb-16 pt-24 will-change-transform"
+      >
         <p className="hero-in tracking-[0.42em] text-[11px] uppercase text-champagne font-medium drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
           Chapter One · She Arrives
         </p>
@@ -63,16 +113,24 @@ export function HeroSection({ onScrollNext }: HeroSectionProps) {
           little warmer.
         </p>
 
-        <div className="hero-in mt-9" style={{ animationDelay: '0.6s' }}>
+        <div className="hero-in mt-8 flex flex-col items-center gap-4" style={{ animationDelay: '0.6s' }}>
           <button
             id="hero-scroll-btn"
             type="button"
             onClick={onScrollNext}
-            className="inline-flex items-center gap-3 rounded-full border border-brass/45 bg-night/60 backdrop-blur-sm px-6 py-3 text-xs tracking-[0.22em] uppercase text-champagne transition hover:bg-brass hover:text-night focus:outline-none focus-visible:ring-2 focus-visible:ring-brass"
+            className="inline-flex items-center gap-3 rounded-full border border-brass/50 bg-night/65 backdrop-blur-sm px-6 py-3 text-xs tracking-[0.22em] uppercase text-champagne transition-all duration-300 hover:bg-brass hover:text-night hover:scale-[1.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-brass"
           >
             <span>Turn the first page</span>
             <span aria-hidden>↓</span>
           </button>
+
+          {/* Animated vertical scroll cue */}
+          <span
+            aria-hidden
+            className="w-5 h-8 rounded-full border border-brass/40 flex justify-center pt-1.5"
+          >
+            <span className="scroll-dot w-1 h-1.5 rounded-full bg-champagne" />
+          </span>
         </div>
       </div>
     </section>

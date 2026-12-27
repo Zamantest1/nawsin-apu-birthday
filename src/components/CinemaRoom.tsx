@@ -13,6 +13,7 @@ interface CinemaRoomProps {
 export function CinemaRoom({ onFilmStart }: CinemaRoomProps) {
   const [previewInput, setPreviewInput] = useState('');
   const [showPreviewDrawer, setShowPreviewDrawer] = useState(false);
+  const [curtainOpen, setCurtainOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [dimmed, setDimmed] = useState(false);
   const [orientation, setOrientation] = useState<'portrait' | 'landscape'>(
@@ -27,8 +28,9 @@ export function CinemaRoom({ onFilmStart }: CinemaRoomProps) {
   const isPortrait = orientation === 'portrait';
 
   const handlePlay = () => {
-    setPlaying(true);
+    setCurtainOpen(true);
     onFilmStart();
+    window.setTimeout(() => setPlaying(true), 420);
   };
 
   return (
@@ -63,13 +65,19 @@ export function CinemaRoom({ onFilmStart }: CinemaRoomProps) {
 
       {/* Velvet Screening Frame */}
       <div
-        className={`reveal editorial-surface rounded-3xl p-5 sm:p-8 md:p-10 transition-all duration-500 ${
+        className={`reveal editorial-surface rounded-3xl p-5 sm:p-8 md:p-10 transition-all duration-500 relative overflow-hidden ${
           dimmed
-            ? 'relative z-50 border-brass/55 shadow-[0_32px_100px_rgba(0,0,0,0.85)]'
-            : 'relative z-10'
+            ? 'z-50 border-brass/55 shadow-[0_32px_100px_rgba(0,0,0,0.85)]'
+            : 'z-10'
         }`}
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-brass/15">
+        {/* Subtle breathing ambient backlight inside screening room */}
+        <div
+          aria-hidden
+          className="pulse-aura pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full bg-brass/10 blur-3xl"
+        />
+
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-brass/15">
           <span className="text-[10px] tracking-[0.32em] uppercase text-brass">
             Screening Room · {STORY_CONFIG.birthDateline}
           </span>
@@ -103,151 +111,174 @@ export function CinemaRoom({ onFilmStart }: CinemaRoomProps) {
           </div>
         </div>
 
-        {parsed ? (
-          <>
-            <div
-              className={`relative mx-auto overflow-hidden rounded-2xl border border-brass/35 bg-night shadow-[0_24px_60px_rgba(0,0,0,0.65)] transition-all duration-500 ${
-                isPortrait
-                  ? 'aspect-[9/16] w-full max-w-[330px] sm:max-w-[370px]'
-                  : 'aspect-video w-full'
-              }`}
-            >
-              {playing ? (
-                <iframe
-                  className="w-full h-full"
-                  src={`${parsed.embedUrl}&autoplay=1`}
-                  title={`Birthday film for ${STORY_CONFIG.recipientShort}`}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              ) : (
-                <button
-                  id="film-curtain-play-btn"
-                  type="button"
-                  onClick={handlePlay}
-                  aria-label="Play birthday film"
-                  className="group relative w-full h-full block focus:outline-none"
-                >
-                  <img
-                    src={parsed.thumbnailUrl}
-                    alt="Birthday film preview frame"
-                    className="w-full h-full object-cover opacity-75 group-hover:opacity-90 group-hover:scale-[1.02] transition-all duration-700"
-                  />
-                  <div
-                    aria-hidden
-                    className="absolute inset-0 bg-gradient-to-t from-night/90 via-night/35 to-night/45"
-                  />
-                  <div className="absolute inset-0 flex flex-col items-center justify-center px-4">
-                    <span className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border border-brass/70 bg-night/75 backdrop-blur-sm grid place-items-center transition-transform duration-300 group-hover:scale-105 group-hover:bg-brass group-hover:text-night text-champagne shadow-[0_12px_40px_rgba(0,0,0,0.65)]">
-                      <svg
-                        viewBox="0 0 24 24"
-                        className="w-7 h-7 ml-0.5"
-                        fill="currentColor"
-                      >
-                        <path d="M8 5.5v13l11-6.5-11-6.5z" />
-                      </svg>
-                    </span>
-                    <span className="mt-4 serif italic text-xl sm:text-2xl text-ivory">
-                      Begin the film
-                    </span>
-                  </div>
-                </button>
-              )}
-            </div>
-
-            {!YOUTUBE_VIDEO_URL.trim() && (
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-3 text-[11px] tracking-[0.18em] uppercase text-cream/70">
-                <span>Previewing link</span>
-                <button
-                  id="clear-youtube-preview-btn"
-                  type="button"
-                  onClick={() => {
-                    setPreviewInput('');
-                    setPlaying(false);
-                    setShowPreviewDrawer(true);
-                  }}
-                  className="text-brass hover:text-champagne underline underline-offset-4 transition"
-                >
-                  Change or clear link
-                </button>
-              </div>
-            )}
-          </>
-        ) : (
-          <div
-            className={`mx-auto rounded-2xl border border-dashed border-brass/30 bg-night/55 px-6 flex flex-col items-center justify-center transition-all duration-500 ${
-              isPortrait
-                ? 'aspect-[9/16] max-w-[330px] sm:max-w-[370px] py-10'
-                : 'py-14 sm:py-16 w-full'
-            }`}
-          >
-            <div className="mx-auto w-16 h-16 rounded-full border border-brass/45 bg-forest/70 grid place-items-center text-champagne">
-              <svg
-                viewBox="0 0 24 24"
-                className="w-6 h-6 ml-0.5"
-                fill="currentColor"
+        <div className="relative z-10">
+          {parsed ? (
+            <>
+              <div
+                className={`relative mx-auto overflow-hidden rounded-2xl border border-brass/40 bg-night shadow-[0_28px_70px_rgba(0,0,0,0.72)] transition-all duration-500 ${
+                  isPortrait
+                    ? 'aspect-[9/16] w-full max-w-[330px] sm:max-w-[370px]'
+                    : 'aspect-video w-full'
+                }`}
               >
-                <path d="M8 5.5v13l11-6.5-11-6.5z" />
-              </svg>
-            </div>
-
-            <p className="mt-5 text-[10px] tracking-[0.28em] uppercase text-brass/80">
-              {isPortrait ? 'Portrait Reel · 9:16' : 'Widescreen · 16:9'}
-            </p>
-
-            <h3 className="mt-2 text-3xl sm:text-4xl font-semibold text-ivory">
-              Your Birthday Film Awaits
-            </h3>
-            <p className="mt-3 text-sm text-cream/70 font-light max-w-xs mx-auto leading-relaxed">
-              The vertical screening frame is ready. Once you share your
-              YouTube link, it will appear cleanly right here.
-            </p>
-
-            <div className="mt-7 w-full max-w-xs">
-              <button
-                id="toggle-youtube-preview-btn"
-                type="button"
-                onClick={() => setShowPreviewDrawer((s) => !s)}
-                className="text-[11px] tracking-[0.22em] uppercase text-brass hover:text-champagne underline underline-offset-4 transition"
-              >
-                {showPreviewDrawer
-                  ? 'Hide link tester'
-                  : 'Test a YouTube link here'}
-              </button>
-
-              {showPreviewDrawer && (
-                <div className="mt-4 text-left">
-                  <label
-                    htmlFor="youtube-preview-input"
-                    className="block text-[10px] tracking-[0.2em] uppercase text-cream/65 mb-2"
+                {playing ? (
+                  <iframe
+                    className="w-full h-full"
+                    src={`${parsed.embedUrl}&autoplay=1`}
+                    title={`Birthday film for ${STORY_CONFIG.recipientShort}`}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                ) : (
+                  <button
+                    id="film-curtain-play-btn"
+                    type="button"
+                    onClick={handlePlay}
+                    aria-label="Play birthday film"
+                    className="group relative w-full h-full block focus:outline-none"
                   >
-                    Paste YouTube URL (watch, youtu.be, shorts)
-                  </label>
-                  <input
-                    id="youtube-preview-input"
-                    type="url"
-                    value={previewInput}
-                    onChange={(e) => {
-                      setPreviewInput(e.target.value);
+                    <img
+                      src={parsed.thumbnailUrl}
+                      alt="Birthday film preview frame"
+                      className="w-full h-full object-cover opacity-75 group-hover:opacity-90 group-hover:scale-[1.03] transition-all duration-700"
+                    />
+                    <div
+                      aria-hidden
+                      className="absolute inset-0 bg-gradient-to-t from-night/90 via-night/35 to-night/45"
+                    />
+
+                    {/* Twin parting velvet theater curtains */}
+                    <span
+                      aria-hidden
+                      className={`absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-[#0a2318] via-[#0e2d1f]/90 to-transparent transition-transform duration-500 ease-in-out ${
+                        curtainOpen ? '-translate-x-full' : 'translate-x-0'
+                      }`}
+                    />
+                    <span
+                      aria-hidden
+                      className={`absolute inset-y-0 right-0 w-1/2 bg-gradient-to-l from-[#0a2318] via-[#0e2d1f]/90 to-transparent transition-transform duration-500 ease-in-out ${
+                        curtainOpen ? 'translate-x-full' : 'translate-x-0'
+                      }`}
+                    />
+
+                    <div
+                      className={`absolute inset-0 flex flex-col items-center justify-center px-4 transition-opacity duration-300 ${
+                        curtainOpen ? 'opacity-0' : 'opacity-100'
+                      }`}
+                    >
+                      <span className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border border-brass/75 bg-night/75 backdrop-blur-sm grid place-items-center transition-transform duration-300 group-hover:scale-110 group-hover:bg-brass group-hover:text-night text-champagne shadow-[0_12px_40px_rgba(0,0,0,0.65)]">
+                        <svg
+                          viewBox="0 0 24 24"
+                          className="w-7 h-7 ml-0.5"
+                          fill="currentColor"
+                        >
+                          <path d="M8 5.5v13l11-6.5-11-6.5z" />
+                        </svg>
+                      </span>
+                      <span className="mt-4 serif italic text-xl sm:text-2xl text-ivory">
+                        Begin the film
+                      </span>
+                    </div>
+                  </button>
+                )}
+              </div>
+
+              {!YOUTUBE_VIDEO_URL.trim() && (
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-3 text-[11px] tracking-[0.18em] uppercase text-cream/70">
+                  <span>Previewing link</span>
+                  <button
+                    id="clear-youtube-preview-btn"
+                    type="button"
+                    onClick={() => {
+                      setPreviewInput('');
                       setPlaying(false);
+                      setCurtainOpen(false);
+                      setShowPreviewDrawer(true);
                     }}
-                    placeholder="https://youtube.com/shorts/..."
-                    className="w-full rounded-xl border border-brass/35 bg-night px-3.5 py-2.5 text-sm text-ivory placeholder:text-cream/35 focus:border-brass focus:outline-none"
-                  />
-                  {hasInvalidPreview && (
-                    <p className="mt-2 text-xs text-champagne/80">
-                      Please enter a valid YouTube link or 11-character video ID.
-                    </p>
-                  )}
+                    className="text-brass hover:text-champagne underline underline-offset-4 transition"
+                  >
+                    Change or clear link
+                  </button>
                 </div>
               )}
-            </div>
-          </div>
-        )}
+            </>
+          ) : (
+            <div
+              className={`mx-auto rounded-2xl border border-dashed border-brass/35 bg-night/55 px-6 flex flex-col items-center justify-center transition-all duration-500 ${
+                isPortrait
+                  ? 'aspect-[9/16] max-w-[330px] sm:max-w-[370px] py-10'
+                  : 'py-14 sm:py-16 w-full'
+              }`}
+            >
+              <div className="mx-auto w-16 h-16 rounded-full border border-brass/45 bg-forest/70 grid place-items-center text-champagne">
+                <svg
+                  viewBox="0 0 24 24"
+                  className="w-6 h-6 ml-0.5"
+                  fill="currentColor"
+                >
+                  <path d="M8 5.5v13l11-6.5-11-6.5z" />
+                </svg>
+              </div>
 
-        <p className="serif mt-6 italic text-lg sm:text-xl text-cream/75">
-          A keepsake for today — and for every birthday after.
-        </p>
+              <p className="mt-5 text-[10px] tracking-[0.28em] uppercase text-brass/80">
+                {isPortrait ? 'Portrait Reel · 9:16' : 'Widescreen · 16:9'}
+              </p>
+
+              <h3 className="mt-2 text-3xl sm:text-4xl font-semibold text-ivory">
+                Your Birthday Film Awaits
+              </h3>
+              <p className="mt-3 text-sm text-cream/70 font-light max-w-xs mx-auto leading-relaxed">
+                The vertical screening frame is ready. Once you share your
+                YouTube link, it will appear cleanly right here.
+              </p>
+
+              <div className="mt-7 w-full max-w-xs">
+                <button
+                  id="toggle-youtube-preview-btn"
+                  type="button"
+                  onClick={() => setShowPreviewDrawer((s) => !s)}
+                  className="text-[11px] tracking-[0.22em] uppercase text-brass hover:text-champagne underline underline-offset-4 transition"
+                >
+                  {showPreviewDrawer
+                    ? 'Hide link tester'
+                    : 'Test a YouTube link here'}
+                </button>
+
+                {showPreviewDrawer && (
+                  <div className="mt-4 text-left">
+                    <label
+                      htmlFor="youtube-preview-input"
+                      className="block text-[10px] tracking-[0.2em] uppercase text-cream/65 mb-2"
+                    >
+                      Paste YouTube URL (watch, youtu.be, shorts)
+                    </label>
+                    <input
+                      id="youtube-preview-input"
+                      type="url"
+                      value={previewInput}
+                      onChange={(e) => {
+                        setPreviewInput(e.target.value);
+                        setPlaying(false);
+                        setCurtainOpen(false);
+                      }}
+                      placeholder="https://youtube.com/shorts/..."
+                      className="w-full rounded-xl border border-brass/35 bg-night px-3.5 py-2.5 text-sm text-ivory placeholder:text-cream/35 focus:border-brass focus:outline-none"
+                    />
+                    {hasInvalidPreview && (
+                      <p className="mt-2 text-xs text-champagne/80">
+                        Please enter a valid YouTube link or 11-character video ID.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          <p className="serif mt-6 italic text-lg sm:text-xl text-cream/75">
+            A keepsake for today — and for every birthday after.
+          </p>
+        </div>
       </div>
     </section>
   );

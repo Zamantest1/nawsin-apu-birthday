@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { STORY_CONFIG } from '../config';
+
+gsap.registerPlugin(ScrollTrigger);
 
 function AnimatedCounter({
   to,
@@ -66,8 +69,33 @@ function AnimatedCounter({
 
 export function MilestonesAndNotes() {
   const [opened, setOpened] = useState<Record<string, boolean>>({});
+  const sectionRef = useRef<HTMLElement>(null);
 
   const allOpened = STORY_CONFIG.keepsakeNotes.every((n) => opened[n.numeral]);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const ctx = gsap.context(() => {
+      gsap.from('.note-flip-card', {
+        y: 44,
+        opacity: 0,
+        rotateX: -12,
+        duration: 0.85,
+        stagger: 0.14,
+        ease: 'power3.out',
+        scrollTrigger: {
+          trigger: '.notes-grid',
+          start: 'top 84%',
+          once: true,
+        },
+      });
+    }, section);
+
+    return () => ctx.revert();
+  }, []);
 
   const toggleNote = (numeral: string) => {
     setOpened((prev) => ({ ...prev, [numeral]: !prev[numeral] }));
@@ -87,6 +115,7 @@ export function MilestonesAndNotes() {
 
   return (
     <section
+      ref={sectionRef}
       id="notes"
       className="relative px-4 sm:px-6 py-20 sm:py-28 max-w-5xl mx-auto"
     >
@@ -129,7 +158,7 @@ export function MilestonesAndNotes() {
         </div>
       </div>
 
-      {/* Section Header for Interactive Wax-Sealed Notes */}
+      {/* Section Header for 3D Flip Keepsake Notes */}
       <div className="reveal text-center mb-10">
         <h2 className="text-4xl sm:text-5xl font-semibold text-ivory">
           Three Notes Kept For You
@@ -138,8 +167,8 @@ export function MilestonesAndNotes() {
           <span className="w-1.5 h-1.5 rotate-45 bg-brass inline-block" />
         </div>
         <p className="mt-4 text-cream/75 text-sm sm:text-base max-w-lg mx-auto font-light">
-          Each card holds a small wish for your twenty-eighth year. Tap any note
-          to unseal it.
+          Each card turns over to reveal a quiet wish for your twenty-eighth
+          year. Tap any note to unseal it.
         </p>
 
         <button
@@ -152,77 +181,78 @@ export function MilestonesAndNotes() {
         </button>
       </div>
 
-      {/* Truly Interactive Keepsake Note Cards */}
-      <div className="grid md:grid-cols-3 gap-6">
+      {/* 3D Flip Keepsake Cards */}
+      <div className="notes-grid grid md:grid-cols-3 gap-6">
         {STORY_CONFIG.keepsakeNotes.map((note) => {
           const isOpen = Boolean(opened[note.numeral]);
           return (
-            <button
-              key={note.numeral}
-              id={`keepsake-note-${note.numeral}`}
-              type="button"
-              onClick={() => toggleNote(note.numeral)}
-              aria-expanded={isOpen}
-              className={`reveal text-left rounded-2xl p-7 transition-all duration-500 border focus:outline-none focus-visible:ring-2 focus-visible:ring-brass ${
-                isOpen
-                  ? 'parchment-sheet border-[#9b7b42]/45 -translate-y-1'
-                  : 'editorial-surface hover:border-brass/50 hover:-translate-y-1'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className={`serif text-3xl font-semibold ${
-                    isOpen ? 'text-[#7c5c24]' : 'text-champagne'
-                  }`}
-                >
-                  {note.numeral}
-                </span>
-                <span
-                  className={`text-[10px] tracking-[0.26em] uppercase px-2.5 py-1 rounded-full border ${
-                    isOpen
-                      ? 'border-ink/25 text-ink/75'
-                      : 'border-brass/30 text-brass/90'
-                  }`}
-                >
-                  {isOpen ? 'Unsealed' : 'Sealed'}
-                </span>
-              </div>
-
-              <p
-                className={`mt-5 text-[11px] tracking-[0.26em] uppercase ${
-                  isOpen ? 'text-[#7c5c24]' : 'text-brass'
-                }`}
+            <div key={note.numeral} className="note-flip-card flip-perspective min-h-[296px] sm:min-h-[316px]">
+              <button
+                id={`keepsake-note-${note.numeral}`}
+                type="button"
+                onClick={() => toggleNote(note.numeral)}
+                aria-expanded={isOpen}
+                className="w-full h-full min-h-[296px] sm:min-h-[316px] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-brass rounded-2xl"
               >
-                {note.label}
-              </p>
+                <div className={`flip-inner ${isOpen ? 'is-flipped' : ''}`}>
+                  {/* Front (Sealed Velvet) */}
+                  <div className="flip-face absolute inset-0 editorial-surface rounded-2xl p-7 flex flex-col justify-between hover:border-brass/60 transition-colors">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="serif text-3xl font-semibold text-champagne">
+                        {note.numeral}
+                      </span>
+                      <span className="text-[10px] tracking-[0.26em] uppercase px-2.5 py-1 rounded-full border border-brass/30 text-brass/90">
+                        Sealed
+                      </span>
+                    </div>
 
-              <h3
-                className={`mt-2 text-2xl sm:text-3xl font-semibold leading-snug ${
-                  isOpen ? 'text-ink' : 'text-ivory'
-                }`}
-              >
-                {note.title}
-              </h3>
+                    <div>
+                      <p className="text-[11px] tracking-[0.26em] uppercase text-brass">
+                        {note.label}
+                      </p>
+                      <h3 className="mt-2 text-2xl sm:text-3xl font-semibold leading-snug text-ivory">
+                        {note.title}
+                      </h3>
+                    </div>
 
-              <div
-                className={`mt-4 pt-4 border-t ${
-                  isOpen ? 'border-ink/15' : 'border-brass/20'
-                }`}
-              >
-                {isOpen ? (
-                  <p className="text-sm sm:text-[15px] leading-relaxed text-ink/85 font-normal">
-                    {note.letter}
-                  </p>
-                ) : (
-                  <p className="serif italic text-lg text-cream/70 flex items-center justify-between">
-                    <span>{note.teaser}</span>
-                    <span aria-hidden className="text-brass">
-                      →
-                    </span>
-                  </p>
-                )}
-              </div>
-            </button>
+                    <div className="pt-4 border-t border-brass/20 flex items-center justify-between">
+                      <span className="serif italic text-lg text-cream/75">
+                        {note.teaser}
+                      </span>
+                      <span aria-hidden className="text-brass text-lg">
+                        ↻
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Back (Unsealed Parchment Letter) */}
+                  <div className="flip-face flip-face-back absolute inset-0 parchment-sheet rounded-2xl p-7 flex flex-col justify-between border border-[#9b7b42]/45">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="serif text-3xl font-semibold text-[#7c5c24]">
+                        {note.numeral}
+                      </span>
+                      <span className="text-[10px] tracking-[0.26em] uppercase px-2.5 py-1 rounded-full border border-ink/25 text-ink/75">
+                        Unsealed
+                      </span>
+                    </div>
+
+                    <div className="my-auto py-3">
+                      <p className="text-[10px] tracking-[0.26em] uppercase text-[#7c5c24] font-semibold">
+                        {note.label}
+                      </p>
+                      <p className="mt-2.5 text-sm sm:text-[15px] leading-relaxed text-ink/90 font-normal">
+                        {note.letter}
+                      </p>
+                    </div>
+
+                    <div className="pt-3 border-t border-ink/15 flex items-center justify-between text-[10px] tracking-[0.22em] uppercase text-ink/60">
+                      <span>{note.title}</span>
+                      <span>Tap to fold ↻</span>
+                    </div>
+                  </div>
+                </div>
+              </button>
+            </div>
           );
         })}
       </div>

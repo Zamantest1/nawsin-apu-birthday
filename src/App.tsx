@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import gsap from 'gsap';
+import { StarlightCanvas } from './components/StarlightCanvas';
 import { EnvelopeGate } from './components/EnvelopeGate';
 import { TopNav } from './components/TopNav';
 import { HeroSection } from './components/HeroSection';
@@ -9,6 +12,8 @@ import { ScrapbookGallery } from './components/ScrapbookGallery';
 import { CinemaRoom } from './components/CinemaRoom';
 import { CakeFinale } from './components/CakeFinale';
 import { ambientAudio } from './utils/audio';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const SECTION_IDS = ['arrival', 'chronicle', 'notes', 'scrapbook', 'film', 'wish'];
 
@@ -44,6 +49,8 @@ export default function App() {
     if (!prefersReduced) {
       const lenis = new Lenis({ lerp: 0.085 });
       lenisRef.current = lenis;
+      lenis.on('scroll', ScrollTrigger.update);
+
       const tick = (t: number) => {
         lenis.raf(t);
         raf = window.requestAnimationFrame(tick);
@@ -73,6 +80,8 @@ export default function App() {
           io?.observe(el);
         }
       });
+
+      window.setTimeout(() => ScrollTrigger.refresh(), 120);
     }
 
     const onScroll = () => {
@@ -140,6 +149,7 @@ export default function App() {
   if (!opened) {
     return (
       <>
+        <StarlightCanvas />
         <div aria-hidden className="film-grain" />
         <EnvelopeGate onOpen={handleOpenLetter} />
       </>
@@ -148,6 +158,7 @@ export default function App() {
 
   return (
     <div className="relative min-h-screen bg-night text-ivory">
+      <StarlightCanvas />
       <div aria-hidden className="film-grain" />
       <TopNav
         progress={progress}
@@ -157,7 +168,7 @@ export default function App() {
         onNavigate={handleNavigate}
       />
 
-      <main>
+      <main className="relative">
         <HeroSection onScrollNext={() => handleNavigate('chronicle')} />
         <ChronicleSection />
         <MilestonesAndNotes />

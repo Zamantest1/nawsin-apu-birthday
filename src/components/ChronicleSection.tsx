@@ -1,8 +1,78 @@
+import { useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { STORY_CONFIG } from '../config';
 
+gsap.registerPlugin(ScrollTrigger);
+
 export function ChronicleSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const paperRef = useRef<HTMLElement>(null);
+  const stampRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    const paper = paperRef.current;
+    const stamp = stampRef.current;
+    if (!section || !paper || !stamp) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        paper,
+        { y: 48, rotateX: 8, scale: 0.96, transformPerspective: 1200 },
+        {
+          y: 0,
+          rotateX: 0,
+          scale: 1,
+          duration: 1.05,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: paper,
+            start: 'top 82%',
+            once: true,
+          },
+        }
+      );
+
+      gsap.fromTo(
+        stamp,
+        { scale: 2.1, opacity: 0, rotate: -18 },
+        {
+          scale: 1,
+          opacity: 0.85,
+          rotate: -8,
+          duration: 0.65,
+          delay: 0.35,
+          ease: 'back.out(1.7)',
+          scrollTrigger: {
+            trigger: paper,
+            start: 'top 76%',
+            once: true,
+          },
+        }
+      );
+
+      gsap.from('.almanac-item', {
+        y: 22,
+        opacity: 0,
+        duration: 0.7,
+        stagger: 0.12,
+        ease: 'power2.out',
+        scrollTrigger: {
+          trigger: '.almanac-strip',
+          start: 'top 88%',
+          once: true,
+        },
+      });
+    }, section);
+
+    return () => ctx.revert();
+  }, []);
+
   return (
     <section
+      ref={sectionRef}
       id="chronicle"
       className="relative px-4 sm:px-6 py-20 sm:py-28 max-w-4xl mx-auto"
     >
@@ -23,7 +93,25 @@ export function ChronicleSection() {
       </div>
 
       {/* Broadsheet Newspaper Card */}
-      <article className="reveal parchment-sheet rounded-lg p-6 sm:p-10 md:p-14 relative overflow-hidden">
+      <article
+        ref={paperRef}
+        className="parchment-sheet rounded-lg p-6 sm:p-10 md:p-14 relative overflow-hidden will-change-transform"
+      >
+        {/* Animated Archival Ink Stamp */}
+        <div
+          ref={stampRef}
+          aria-hidden
+          className="hidden sm:flex absolute right-7 top-7 w-24 h-24 rounded-full border-2 border-dashed border-[#8c3d2d]/60 items-center justify-center text-center pointer-events-none select-none"
+        >
+          <div className="text-[9px] leading-tight tracking-[0.18em] uppercase font-semibold text-[#8c3d2d]/85">
+            28 DEC
+            <br />
+            1998
+            <br />
+            VERIFIED
+          </div>
+        </div>
+
         {/* Masthead */}
         <header className="text-center border-b-2 border-ink/80 pb-5">
           <p className="text-[10px] tracking-[0.38em] uppercase text-ink/70 font-medium">
@@ -93,8 +181,8 @@ export function ChronicleSection() {
         </blockquote>
 
         {/* Atmospheric Almanac Strip with Custom SVG 73% Moon */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 pt-2 text-ink">
-          <div className="border-l-2 border-[#8c6b2d]/45 pl-3.5">
+        <div className="almanac-strip grid grid-cols-2 lg:grid-cols-4 gap-5 pt-2 text-ink">
+          <div className="almanac-item border-l-2 border-[#8c6b2d]/45 pl-3.5">
             <p className="text-[10px] tracking-[0.24em] uppercase text-ink/65 font-semibold">
               Winter Air
             </p>
@@ -104,7 +192,7 @@ export function ChronicleSection() {
             </p>
           </div>
 
-          <div className="border-l-2 border-[#8c6b2d]/45 pl-3.5">
+          <div className="almanac-item border-l-2 border-[#8c6b2d]/45 pl-3.5">
             <p className="text-[10px] tracking-[0.24em] uppercase text-ink/65 font-semibold">
               Daylight
             </p>
@@ -114,7 +202,7 @@ export function ChronicleSection() {
             </p>
           </div>
 
-          <div className="border-l-2 border-[#8c6b2d]/45 pl-3.5 flex items-start gap-3">
+          <div className="almanac-item border-l-2 border-[#8c6b2d]/45 pl-3.5 flex items-start gap-3">
             <svg
               aria-hidden
               viewBox="0 0 36 36"
@@ -137,7 +225,7 @@ export function ChronicleSection() {
             </div>
           </div>
 
-          <div className="border-l-2 border-[#8c6b2d]/45 pl-3.5">
+          <div className="almanac-item border-l-2 border-[#8c6b2d]/45 pl-3.5">
             <p className="text-[10px] tracking-[0.24em] uppercase text-ink/65 font-semibold">
               On The Radio
             </p>
