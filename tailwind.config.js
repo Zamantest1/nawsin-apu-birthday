@@ -1,1 +1,4 @@
-export default { content:['./index.html','./src/**/*.{ts,tsx}'], theme:{extend:{colors:{cream:'#f7f2e7',sage:'#7d9b76',forest:'#243d30',gold:'#b08a3c'},fontFamily:{serif:['Georgia','"Times New Roman"','serif']}}}, plugins:[] }
+export default { content:['./index.html','./src/**/*.{ts,tsx}'], theme:{extend:{
+colors:{cream:'#f5eedd',champagne:'#d8b56d',gold:'#c9a45c',emerald2:'#0b2a1d',night:'#071a12',sage:'#9db8a4'},
+fontFamily:{serif:['"Cormorant Garamond"','Georgia','serif'],sans:['Inter','system-ui','sans-serif']}
+}}, plugins:[] }
