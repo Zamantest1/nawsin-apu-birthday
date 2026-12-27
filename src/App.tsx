@@ -3,6 +3,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
 import { YOUTUBE_VIDEO_URL } from './config'
+import { PHOTOS } from './photos'
 gsap.registerPlugin(ScrollTrigger)
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -70,7 +71,7 @@ export default function App(){
 
     <section className="min-h-screen grid place-items-center px-5 py-16 text-center">
       <div><p className="tracking-[.3em] text-xs text-gold">CHAPTER ONE · SHE ARRIVES</p>
-      <img src="/photos/photo-01.webp" alt="Watercolor painting of misty green mountains at sunrise, framed by tea leaves" className="reveal mt-6 w-full max-w-2xl rounded-3xl shadow-2xl mx-auto"/>
+      <img src={PHOTOS['photo-01.webp']} alt="Watercolor painting of misty green mountains at sunrise, framed by tea leaves" className="reveal mt-6 w-full max-w-2xl rounded-3xl shadow-2xl mx-auto"/>
       <p className="mt-8 text-sage tracking-widest text-sm">MONDAY · 28 DECEMBER 1998</p>
       <h1 className="reveal text-5xl md:text-7xl leading-tight mt-3">On this day,<br/>a little more light<br/>entered the world.</h1>
       <h2 className="reveal text-4xl md:text-6xl text-gold mt-6">Happy Birthday, Nawsin Apu</h2>
@@ -111,7 +112,7 @@ export default function App(){
     <section className="px-5 py-20 max-w-2xl mx-auto">
       <Chapter n="Chapter Five" title="A few of our favourite smiles" line="Little moments, kept close — because today is for celebrating you. Scroll slowly; they arrive one by one."/>
       <div className="space-y-16">{photos.map(([src,cap])=><figure key={src} className="reveal">
-        <img src={`/photos/${src}`} alt={`Nawsin Apu — ${cap}`} loading="lazy" className="w-full rounded-3xl shadow-2xl"/>
+        <img src={PHOTOS[src]} alt={`Nawsin Apu — ${cap}`} loading="lazy" className="w-full rounded-3xl shadow-2xl"/>
         <figcaption className="text-center italic text-xl mt-4 text-forest">{cap}</figcaption></figure>)}</div>
       <Cue>With those smiles in mind, three small wishes</Cue></section>
 
