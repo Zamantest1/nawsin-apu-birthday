@@ -972,6 +972,42 @@ body.locked #aurora-bg,body.locked #tunnel-bg,body.locked #webgl-bg,body.locked 
 #hero-shader{display:none!important}
 .gate{transition:opacity .9s ease,visibility .9s}
 main{transition:opacity 1s ease .1s,visibility 1s}
+
+/* === Hover restore + drag gallery + clean hero (subtle, content first) === */
+.hero{padding-top:8svh}
+.hero-bg{object-position:center 62%}
+.hero-inner{background:rgba(253,250,242,.82)}
+.detail-card,.born-stat{position:relative}
+.detail-card{overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.detail-card.reveal.in{transition:transform .5s cubic-bezier(.22,1,.36,1),box-shadow .5s cubic-bezier(.22,1,.36,1),border-color .5s ease,opacity .6s ease;transition-delay:0s}
+.detail-card::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s ease;background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(227,201,143,.28),transparent 65%)}
+.detail-card::after{content:"";position:absolute;left:0;right:0;top:0;height:3px;pointer-events:none;transform:scaleX(0);transform-origin:left;transition:transform .55s cubic-bezier(.22,1,.36,1);background:linear-gradient(90deg,var(--sage),var(--gold))}
+@media(hover:hover) and (pointer:fine){
+ .detail-card.reveal.in:hover{transform:translateY(-7px);border-color:rgba(195,154,78,.75)!important;box-shadow:0 26px 54px rgba(0,0,0,.28),0 0 0 1px rgba(227,201,143,.35),0 14px 34px rgba(195,154,78,.22)}
+ .detail-card:hover::before{opacity:1}
+ .detail-card:hover::after{transform:scaleX(1)}
+ .born-stat{transition:transform .5s cubic-bezier(.22,1,.36,1)}
+ .born-stat:hover{transform:translateY(-4px)}
+ .born-stat:hover strong{text-shadow:0 0 26px rgba(227,201,143,.75)}
+}
+.detail-card.tapped{transform:translateY(-5px);border-color:rgba(195,154,78,.8)!important;box-shadow:0 22px 46px rgba(0,0,0,.26),0 12px 30px rgba(195,154,78,.22)}
+.detail-card.tapped::before{opacity:1}
+.detail-card.tapped::after{transform:scaleX(1)}
+.born-stat.tapped strong{text-shadow:0 0 26px rgba(227,201,143,.75)}
+/* drag gallery all sizes */
+.gallery{overflow:hidden}
+.gallery-grid{cursor:grab;scroll-behavior:auto;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+.gallery-grid.dragging{cursor:grabbing;scroll-snap-type:none}
+.gallery-grid.dragging *{pointer-events:none}
+.gallery-grid img{-webkit-user-drag:none;user-select:none}
+@media(min-width:900px){
+ .gallery-grid{display:flex!important;gap:22px;width:auto!important;max-width:100%;overflow-x:auto;scroll-snap-type:x proximity;padding:10px 6vw 30px;scrollbar-width:none}
+ .gallery-grid::-webkit-scrollbar{display:none}
+ .gallery-item{scroll-snap-align:center}
+}
+@media(prefers-reduced-motion:reduce){
+ .detail-card.reveal.in:hover,.detail-card.tapped,.born-stat:hover{transform:none}
+}
 </style>
 </head>
 <body class="locked"><canvas id="aurora-bg" aria-hidden="true"></canvas><canvas id="tunnel-bg" aria-hidden="true"></canvas><div class="mesh-bg" aria-hidden="true"></div><div class="vignette" aria-hidden="true"></div><div class="grain" aria-hidden="true"></div><div class="cursor-dot" aria-hidden="true"></div><div class="cursor-ring" aria-hidden="true"></div><div id="preloader" aria-hidden="true"><div class="pl-name">For Nawsin Apu</div><div class="pl-bar"><div class="pl-fill"></div></div><div class="pl-pct">0%</div></div>
@@ -2074,5 +2110,50 @@ renderer.render(scene,cam);})(t0);
 })();
 </script>
 <!-- hero shader removed: glitch source -->
+
+<script>
+(function(){"use strict";
+/* card tap effect (touch) + pointer glow position; text always visible */
+document.querySelectorAll(".detail-card,.born-stat").forEach(function(card){
+ card.addEventListener("pointermove",function(e){var r=card.getBoundingClientRect();
+  card.style.setProperty("--mx",((e.clientX-r.left)/r.width*100)+"%");
+  card.style.setProperty("--my",((e.clientY-r.top)/r.height*100)+"%");},{passive:true});
+ card.addEventListener("click",function(){
+  var was=card.classList.contains("tapped");
+  document.querySelectorAll(".detail-card.tapped,.born-stat.tapped").forEach(function(c){c.classList.remove("tapped");});
+  if(!was)card.classList.add("tapped");
+ });
+});
+/* drag-to-scroll gallery (mouse/pen); touch keeps native swipe */
+var grid=document.querySelector(".gallery-grid");
+function killPin(){
+ try{
+  if(window.ScrollTrigger){ScrollTrigger.getAll().forEach(function(st){
+   if(st.pin&&st.trigger&&st.trigger.classList&&st.trigger.classList.contains("gallery"))st.kill(true);});}
+  if(window.gsap&&grid)gsap.set(grid,{clearProps:"transform"});
+ }catch(e){}
+}
+document.addEventListener("site-opened",function(){setTimeout(killPin,60);});
+if(document.body.classList.contains("opened"))setTimeout(killPin,60);
+if(grid){
+ var down=false,startX=0,startL=0,moved=0;
+ grid.addEventListener("pointerdown",function(e){
+  if(e.pointerType==="touch")return;
+  down=true;moved=0;startX=e.clientX;startL=grid.scrollLeft;
+  grid.classList.add("dragging");
+ });
+ addEventListener("pointermove",function(e){
+  if(!down)return;var dx=e.clientX-startX;moved=Math.max(moved,Math.abs(dx));
+  grid.scrollLeft=startL-dx;
+ },{passive:true});
+ function end(){if(!down)return;down=false;grid.classList.remove("dragging");
+  if(moved>6){grid.dataset.suppressClick="1";setTimeout(function(){delete grid.dataset.suppressClick;},80);}}
+ addEventListener("pointerup",end);addEventListener("pointercancel",end);
+ grid.addEventListener("click",function(e){
+  if(grid.dataset.suppressClick){e.preventDefault();e.stopPropagation();}
+ },true);
+}
+})();
+</script>
 </body>
 </html>
