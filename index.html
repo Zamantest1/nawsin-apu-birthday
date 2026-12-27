@@ -852,6 +852,43 @@ button{transition:transform .35s var(--ease),box-shadow .35s,background .35s}
  #aurora-bg,#tunnel-bg,#hero-shader{display:none!important}
  .marquee-track{transform:none!important}
 }
+
+/* === Readability pass: content is king, effects stay behind === */
+#aurora-bg{opacity:.16!important;mix-blend-mode:normal!important;filter:saturate(.55) brightness(.82);z-index:0!important}
+#tunnel-bg{opacity:.28!important;z-index:0!important}
+#webgl-bg{opacity:.32!important;z-index:1!important}
+.mesh-bg{opacity:.35}
+.leaf-field{z-index:1!important;opacity:.35}
+.sparkle-field{opacity:.4}
+.grain{opacity:.03!important;z-index:2!important}
+.vignette{opacity:.45;z-index:1!important;background:radial-gradient(ellipse at center,transparent 68%,rgba(47,74,58,.10) 100%)!important}
+main{position:relative;z-index:5}
+.hero-inner,.letter,.video-sec,.wishes,.cake-sec,.finale,.gallery-note{position:relative;z-index:6}
+.hero-inner{background:rgba(253,250,242,.88);backdrop-filter:blur(14px);border:1px solid rgba(195,154,78,.35);border-radius:28px;padding:clamp(26px,5vw,48px);box-shadow:0 30px 70px rgba(36,61,48,.18)}
+.letter,.wishes,.cake-sec,.finale{background:rgba(253,250,242,.92);backdrop-filter:blur(14px);border:1px solid rgba(143,169,143,.35);border-radius:28px;box-shadow:0 24px 60px rgba(36,61,48,.13);padding:clamp(26px,5vw,52px);margin-top:26px;margin-bottom:26px}
+.video-sec{background:rgba(36,61,48,.94);border-radius:28px;padding:clamp(26px,5vw,48px);margin-top:26px;margin-bottom:26px;box-shadow:0 24px 60px rgba(36,61,48,.25)}
+.video-sec h3,.video-sec p{color:#f7f2e7!important}
+.born-day{position:relative;z-index:6}
+.born-day .wrap{background:rgba(24,42,33,.88);backdrop-filter:blur(12px);border-radius:28px;padding:clamp(26px,5vw,52px);box-shadow:0 24px 60px rgba(0,0,0,.3)}
+.gallery{position:relative;z-index:6;background:rgba(253,250,242,.90);backdrop-filter:blur(12px);border-radius:28px;padding-top:34px;padding-bottom:20px;box-shadow:0 24px 60px rgba(36,61,48,.13)}
+.gallery-item figcaption,.gallery-caption,.lightbox-caption{background:rgba(24,42,33,.92)!important;color:#f7f2e7!important;padding:10px 14px;border-radius:12px;text-shadow:none}
+.wish{background:rgba(255,255,255,.96)!important}
+.detail-card{background:rgba(255,255,255,.94)!important}
+.newspaper{background:rgba(253,250,242,.97)!important}
+body{color:#243d30}
+main p,main li{color:#243d30;line-height:1.85}
+.born-day p,.born-day li,.video-sec p{color:#f7f2e7}
+h1,h2,h3,.hero-name,.finale .big{text-shadow:0 1px 0 rgba(255,255,255,.35)}
+.born-day h3,.video-sec h3{text-shadow:0 2px 14px rgba(0,0,0,.45)}
+.marquee{background:rgba(253,250,242,.94)!important;padding:16px 0}
+.marquee span{font-size:clamp(1.15rem,3.2vw,1.7rem);opacity:.85}
+.hero.shader-on #hero-shader{opacity:.45!important}
+@media(max-width:640px){
+ body{font-size:17px}
+ main p{font-size:1.05rem;line-height:1.9}
+ .hero-inner,.letter,.wishes,.cake-sec,.finale,.video-sec{border-radius:22px;padding:24px 20px;margin-left:12px;margin-right:12px}
+ .gallery{margin-left:12px;margin-right:12px}
+}
 </style>
 </head>
 <body class="locked"><canvas id="aurora-bg" aria-hidden="true"></canvas><canvas id="tunnel-bg" aria-hidden="true"></canvas><div class="mesh-bg" aria-hidden="true"></div><div class="vignette" aria-hidden="true"></div><div class="grain" aria-hidden="true"></div><div class="cursor-dot" aria-hidden="true"></div><div class="cursor-ring" aria-hidden="true"></div><div id="preloader" aria-hidden="true"><div class="pl-name">For Nawsin Apu</div><div class="pl-bar"><div class="pl-fill"></div></div><div class="pl-pct">0%</div></div>
@@ -1384,7 +1421,7 @@ button{transition:transform .35s var(--ease),box-shadow .35s,background .35s}
     if(y>limit) return;
     heroBg.style.transform="translate3d(0,"+(y*0.16)+"px,0) scale(1.08)";
     heroInner.style.transform="translate3d(0,"+(y*0.08)+"px,0)";
-    heroInner.style.opacity=String(Math.max(0.22,1-(y/(window.innerHeight*0.78))));
+    heroInner.style.opacity=String(Math.max(0.85,1-(y/(window.innerHeight*2.2))));
   }
   function requestParallax(){
     if(parallaxTicking) return;
@@ -1618,7 +1655,7 @@ button{transition:transform .35s var(--ease),box-shadow .35s,background .35s}
   var pgeo=new THREE.BufferGeometry();
   pgeo.setAttribute("position", new THREE.BufferAttribute(pos,3));
   pgeo.setAttribute("color", new THREE.BufferAttribute(col,3));
-  var points=new THREE.Points(pgeo, new THREE.PointsMaterial({size:mobile?0.09:0.07, vertexColors:true, transparent:true, opacity:0.75, depthWrite:false}));
+  var points=new THREE.Points(pgeo, new THREE.PointsMaterial({size:mobile?0.09:0.07, vertexColors:true, transparent:true, opacity:0.4, depthWrite:false}));
   scene.add(points);
 
   /* --- floating hearts + stars --- */
@@ -1785,7 +1822,7 @@ if(window.gsap&&window.ScrollTrigger&&!reduced){gsap.registerPlugin(ScrollTrigge
 if(lenis){lenis.on("scroll",ScrollTrigger.update);gsap.ticker.add(function(t){lenis.raf(t*1000);});gsap.ticker.lagSmoothing(0);}
 else{(function raf(t){requestAnimationFrame(raf);})(0);}
 if(heroChars.length)gsap.from(heroChars,{yPercent:120,opacity:0,rotateX:-70,stagger:.035,duration:1.1,ease:"back.out(1.6)",scrollTrigger:{trigger:".hero",start:"top 85%"}});
-gsap.utils.toArray("section h3,.finale .big").forEach(function(h){gsap.from(h,{y:60,opacity:0,filter:"blur(8px)",duration:1.1,ease:"power3.out",scrollTrigger:{trigger:h,start:"top 88%"}});});
+gsap.utils.toArray("section h3,.finale .big").forEach(function(h){gsap.from(h,{y:60,opacity:0,filter:"blur(0px)",duration:1.1,ease:"power3.out",scrollTrigger:{trigger:h,start:"top 88%"}});});
 gsap.utils.toArray(".gallery-item img,.paper-art img").forEach(function(img){gsap.fromTo(img,{yPercent:-6,scale:1.12},{yPercent:6,scale:1.12,ease:"none",scrollTrigger:{trigger:img,start:"top bottom",end:"bottom top",scrub:true}});});
 gsap.to(".finale .big",{scale:1.06,ease:"none",scrollTrigger:{trigger:".finale",start:"top bottom",end:"center center",scrub:true}});
 var track=document.querySelector(".marquee-track");
@@ -1868,7 +1905,7 @@ scene.add(inst);
 var gc=document.createElement("canvas");gc.width=gc.height=128;var g=gc.getContext("2d");
 var grad=g.createRadialGradient(64,64,0,64,64,64);grad.addColorStop(0,"rgba(255,240,200,1)");grad.addColorStop(.4,"rgba(227,201,143,.45)");grad.addColorStop(1,"rgba(227,201,143,0)");
 g.fillStyle=grad;g.fillRect(0,0,128,128);
-var tex=new THREE.CanvasTexture(gc),sm=new THREE.SpriteMaterial({map:tex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.8});
+var tex=new THREE.CanvasTexture(gc),sm=new THREE.SpriteMaterial({map:tex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.35});
 for(var j=0;j<(mobile?26:60);j++){var sp=new THREE.Sprite(sm);var a2=Math.random()*6.28,r2=1.6+Math.random()*4.5;
 sp.position.set(Math.cos(a2)*r2,Math.sin(a2)*r2,-Math.random()*85+4);var ss=1+Math.random()*2.6;sp.scale.set(ss,ss,1);scene.add(sp);}
 addEventListener("resize",function(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
