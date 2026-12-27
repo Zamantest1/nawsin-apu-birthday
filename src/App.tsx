@@ -24,15 +24,21 @@ function Bg(){ const ref=useRef<HTMLCanvasElement>(null)
 
 function Count({to,format=(v:number)=>Math.round(v).toLocaleString()}:{to:number,format?:(v:number)=>string}){
   const ref=useRef<HTMLSpanElement>(null)
-  useEffect(()=>{ const el=ref.current!; if(reduced()){el.textContent=format(to);return}
-    const o={v:0}; const st=ScrollTrigger.create({trigger:el,start:'top 85%',once:true,onEnter:()=>gsap.to(o,{v:to,duration:1.75,ease:'power3.out',onUpdate:()=>el.textContent=format(o.v)})})
-    return ()=>st.kill() },[to])
+  useEffect(()=>{ const el=ref.current!; if(reduced()||!('IntersectionObserver' in window)){el.textContent=format(to);return}
+    el.textContent=format(0); let tween:gsap.core.Tween|undefined
+    const io=new IntersectionObserver(es=>{ if(!es[0].isIntersecting) return; io.disconnect()
+      const o={v:0}; tween=gsap.to(o,{v:to,duration:1.9,ease:'power3.out',onUpdate:()=>el.textContent=format(o.v),onComplete:()=>el.textContent=format(to)}) },{threshold:.35})
+    io.observe(el); return ()=>{io.disconnect(); tween?.kill()} },[to])
   return <span ref={ref}>{format(to)}</span> }
+
+function Floaters(){ return <div aria-hidden className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+  {['🍃','♡','🍃','✿','♡','🍃'].map((c,i)=><span key={i} className="floater" style={{left:`${8+i*16}%`,animationDelay:`${i*2.7}s`,animationDuration:`${15+i*2}s`,fontSize:i%2?18:22}}>{c}</span>)}
+</div> }
 
 const Chapter=({n,title,line}:{n:string,title:string,line:string})=>
   <div className="reveal text-center mb-10"><p className="tracking-[.3em] text-xs text-gold uppercase">{n}</p>
   <h2 className="text-4xl md:text-5xl mt-3 text-forest">{title}</h2><p className="mt-4 text-[#3a5546] text-lg max-w-xl mx-auto leading-relaxed">{line}</p></div>
-const Cue=({children}:{children:string})=><p className="reveal text-center mt-14 text-sage italic">{children} ↓</p>
+const Cue=({children}:{children:string})=><div className="reveal text-center mt-14 text-sage italic"><span className="bridge-line"/><p>{children} ↓</p></div>
 
 const details=[
  ['The morning','A Ramadan dawn','The day began in the calm rhythm of Ramadan — a soft winter morning in Rajshahi, made for quiet beginnings.'],
@@ -49,14 +55,18 @@ export default function App(){
   useEffect(()=>{ history.scrollRestoration='manual'; scrollTo(0,0) },[])
   useEffect(()=>{ if(!open) return; scrollTo(0,0)
     let lenis:Lenis|undefined
+    let io:IntersectionObserver|undefined
     if(!reduced()){ lenis=new Lenis({lerp:.09}); const raf=(t:number)=>{lenis!.raf(t);requestAnimationFrame(raf)}; requestAnimationFrame(raf)
-      gsap.utils.toArray<HTMLElement>('.reveal').forEach(el=>gsap.from(el,{y:36,opacity:0,duration:1,ease:'power3.out',scrollTrigger:{trigger:el,start:'top 88%',once:true}})) }
+      io=new IntersectionObserver(es=>{ es.filter(e=>e.isIntersecting).forEach((e,i)=>{ const el=e.target as HTMLElement
+        el.style.transitionDelay=`${Math.min(i,5)*110}ms`; el.classList.add('in'); io!.unobserve(el)
+        setTimeout(()=>{el.style.transitionDelay=''},1400) }) },{threshold:.12,rootMargin:'0px 0px -8% 0px'})
+      document.querySelectorAll<HTMLElement>('.reveal').forEach(el=>{ if(el.getBoundingClientRect().top>innerHeight*.92){el.classList.add('pre'); io!.observe(el)} }) }
     const on=()=>setPill(scrollY<innerHeight*.55 && scrollY<document.body.scrollHeight-innerHeight*1.4)
     addEventListener('scroll',on,{passive:true}); on()
-    return ()=>{lenis?.destroy(); removeEventListener('scroll',on); ScrollTrigger.getAll().forEach(t=>t.kill())} },[open])
+    return ()=>{lenis?.destroy(); io?.disconnect(); removeEventListener('scroll',on)} },[open])
 
   if(!open) return <main className="min-h-screen grid place-items-center px-5 bg-gradient-to-b from-[#eef3e4] to-cream">
-    <div className="text-center max-w-md w-full border-4 border-double border-gold/60 rounded-3xl p-8 bg-white/70 shadow-2xl">
+    <div className="gate-in text-center max-w-md w-full border-4 border-double border-gold/60 rounded-3xl p-8 bg-white/70 shadow-2xl">
       <p className="tracking-[.35em] text-xs text-gold">28 DECEMBER 1998</p>
       <h1 className="text-4xl mt-4">A little surprise<br/>for <em>Nawsin Apu</em></h1>
       <p className="mt-3 text-[#3a5546]">Something small, made with love, for your day.</p>
@@ -64,19 +74,20 @@ export default function App(){
         <span className="absolute inset-x-0 top-0 h-1/2 bg-white/15" style={{clipPath:'polygon(0 0,100% 0,50% 100%)'}}/>
         <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-14 h-14 rounded-full bg-gold text-cream grid place-items-center text-2xl">✿</span>
         <span className="absolute bottom-3 inset-x-0 text-cream tracking-widest text-sm">FOR YOU · HAPPY BIRTHDAY</span></button>
-      <p className="mt-6 tracking-[.25em] text-sm">TAP TO OPEN</p></div></main>
+      <p className="mt-6 inline-block bg-gold text-cream px-6 py-3 rounded-full tracking-[.2em] text-sm shadow-lg" style={{animation:'tapPulse 1.8s ease-in-out infinite'}}>👆 TAP THE ENVELOPE TO OPEN</p></div></main>
 
-  return <main className="relative"><Bg/>
+  return <main className="relative"><Bg/><Floaters/>
     {pill&&<button onClick={()=>scrollTo({top:innerHeight,behavior:'smooth'})} className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-forest text-cream px-5 py-3 rounded-full shadow-xl text-sm">Scroll down · There’s more below ↓</button>}
 
-    <section className="min-h-screen grid place-items-center px-5 py-16 text-center">
-      <div><p className="tracking-[.3em] text-xs text-gold">CHAPTER ONE · SHE ARRIVES</p>
-      <img src={PHOTOS['photo-01.webp']} alt="Watercolor painting of misty green mountains at sunrise, framed by tea leaves" className="reveal mt-6 w-full max-w-2xl rounded-3xl shadow-2xl mx-auto"/>
-      <p className="mt-8 text-sage tracking-widest text-sm">MONDAY · 28 DECEMBER 1998</p>
-      <h1 className="reveal text-5xl md:text-7xl leading-tight mt-3">On this day,<br/>a little more light<br/>entered the world.</h1>
-      <h2 className="reveal text-4xl md:text-6xl text-gold mt-6">Happy Birthday, Nawsin Apu</h2>
-      <p className="reveal mt-6 text-lg text-[#3a5546] max-w-xl mx-auto leading-relaxed">Some people make the world softer just by being in it — you are one of them, Apu. Today is simply a good excuse to say it out loud.</p>
-      <Cue>But first, let us go back to that morning</Cue></div></section>
+    <section className="min-h-[100svh] grid place-items-center px-5 py-10 text-center">
+      <div className="w-full max-w-3xl"><p className="hero-in tracking-[.3em] text-xs text-gold">CHAPTER ONE · SHE ARRIVES</p>
+      <div className="hero-in mt-4 mx-auto w-full max-w-xl rounded-3xl shadow-2xl overflow-hidden" style={{animationDelay:'.12s'}}>
+        <img src={PHOTOS['photo-01.webp']} alt="Watercolor painting of misty green mountains at sunrise, framed by tea leaves" className="kenburns w-full h-[34svh] md:h-[40svh] object-cover"/></div>
+      <p className="hero-in mt-5 text-sage tracking-widest text-sm" style={{animationDelay:'.24s'}}>MONDAY · 28 DECEMBER 1998</p>
+      <h1 className="hero-in text-4xl md:text-6xl leading-tight mt-2" style={{animationDelay:'.36s'}}>On this day, a little more light entered the world.</h1>
+      <h2 className="hero-in text-3xl md:text-5xl text-gold mt-4" style={{animationDelay:'.5s'}}>Happy Birthday, Nawsin Apu</h2>
+      <p className="hero-in mt-4 text-base md:text-lg text-[#3a5546] max-w-xl mx-auto leading-relaxed" style={{animationDelay:'.62s'}}>Some people make the world softer just by being in it — you are one of them, Apu.</p>
+      </div></section>
 
     <section className="px-5 py-20 max-w-5xl mx-auto">
       <Chapter n="Chapter Two" title="The day you arrived" line="On Monday, 28 December 1998, Rajshahi woke to a clear Ramadan morning. The winter air was gentle, the sky was open, and somewhere in that quiet light, Nawsin Tasnim Rahman began her story."/>
@@ -111,7 +122,7 @@ export default function App(){
 
     <section className="px-5 py-20 max-w-2xl mx-auto">
       <Chapter n="Chapter Five" title="A few of our favourite smiles" line="Little moments, kept close — because today is for celebrating you. Scroll slowly; they arrive one by one."/>
-      <div className="space-y-16">{photos.map(([src,cap])=><figure key={src} className="reveal">
+      <div className="space-y-16">{photos.map(([src,cap])=><figure key={src} className="reveal photo-reveal">
         <img src={PHOTOS[src]} alt={`Nawsin Apu — ${cap}`} loading="lazy" className="w-full rounded-3xl shadow-2xl"/>
         <figcaption className="text-center italic text-xl mt-4 text-forest">{cap}</figcaption></figure>)}</div>
       <Cue>With those smiles in mind, three small wishes</Cue></section>

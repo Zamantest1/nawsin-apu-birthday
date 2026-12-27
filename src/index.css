@@ -6,3 +6,23 @@ html{scroll-behavior:auto} body{background:#f7f2e7;color:#243d30;font-family:Geo
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 @keyframes flicker{0%,100%{transform:scale(1)}50%{transform:scale(1.15) rotate(2deg)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Polish: visible smooth animation, content visible by default */
+.reveal{transition:opacity .95s cubic-bezier(.22,1,.36,1),transform .95s cubic-bezier(.22,1,.36,1)}
+.reveal.pre{opacity:0;transform:translateY(38px)}
+.reveal.pre.in{opacity:1;transform:none}
+figure.photo-reveal.pre{transform:translateY(44px) scale(.94)}
+figure.photo-reveal img{transition:transform 1.2s cubic-bezier(.22,1,.36,1)}
+.card.reveal{transition:opacity .95s cubic-bezier(.22,1,.36,1),transform .55s cubic-bezier(.22,1,.36,1),box-shadow .45s}
+.bridge-line{display:block;width:min(220px,60vw);height:2px;margin:0 auto 14px;border-radius:2px;background:linear-gradient(90deg,transparent,#b08a3c,transparent);transform:scaleX(1);transform-origin:center;transition:transform 1.25s cubic-bezier(.22,1,.36,1) .15s}
+.reveal.pre .bridge-line{transform:scaleX(0)}
+.reveal.pre.in .bridge-line{transform:scaleX(1)}
+.kenburns{animation:kenburns 20s ease-in-out infinite alternate;will-change:transform}
+@keyframes kenburns{from{transform:scale(1) translateY(0)}to{transform:scale(1.09) translateY(-1.5%)}}
+.hero-in{animation:fadeUp .95s cubic-bezier(.22,1,.36,1) both}
+.gate-in{animation:fadeUp .9s cubic-bezier(.22,1,.36,1) both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@keyframes tapPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.floater{position:absolute;bottom:-6vh;opacity:0;color:#7d9b76;animation:drift linear infinite;will-change:transform,opacity}
+@keyframes drift{0%{transform:translate3d(0,0,0) rotate(0deg);opacity:0}12%{opacity:.38}85%{opacity:.3}100%{transform:translate3d(4vw,-112vh,0) rotate(140deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.reveal.pre{opacity:1!important;transform:none!important}.bridge-line{transform:scaleX(1)!important}.floater{display:none}}
