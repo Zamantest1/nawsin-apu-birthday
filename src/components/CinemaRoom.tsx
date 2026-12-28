@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   STORY_CONFIG,
   YOUTUBE_VIDEO_ORIENTATION,
@@ -16,9 +16,13 @@ export function CinemaRoom({ onFilmStart }: CinemaRoomProps) {
   const [curtainOpen, setCurtainOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [dimmed, setDimmed] = useState(false);
+  const [thumbStage, setThumbStage] = useState<'portrait' | 'hd' | 'fallback'>(
+    'portrait'
+  );
   const [orientation, setOrientation] = useState<'portrait' | 'landscape'>(
     YOUTUBE_VIDEO_ORIENTATION
   );
+  const iframeRef = useRef<HTMLIFrameElement>(null);
 
   const activeUrl = YOUTUBE_VIDEO_URL.trim() || previewInput.trim();
   const parsed = useMemo(() => parseYouTubeUrl(activeUrl), [activeUrl]);
@@ -27,11 +31,43 @@ export function CinemaRoom({ onFilmStart }: CinemaRoomProps) {
 
   const isPortrait = orientation === 'portrait';
 
+  useEffect(() => {
+    setThumbStage(isPortrait ? 'portrait' : 'hd');
+  }, [parsed?.videoId, isPortrait]);
+
+  const requestHighestQuality = () => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    const cmds = [
+      { event: 'listening' },
+      { event: 'command', func: 'setPlaybackQualityRange', args: ['hd1080', 'highres'] },
+      { event: 'command', func: 'setPlaybackQuality', args: ['hd1080'] },
+    ];
+    cmds.forEach((msg) => {
+      win.postMessage(JSON.stringify(msg), 'https://www.youtube.com');
+    });
+  };
+
   const handlePlay = () => {
     setCurtainOpen(true);
     onFilmStart();
     window.setTimeout(() => setPlaying(true), 420);
   };
+
+  const thumbnailSrc = parsed
+    ? thumbStage === 'portrait'
+      ? parsed.portraitThumbnailUrl
+      : thumbStage === 'hd'
+        ? parsed.hdThumbnailUrl
+        : parsed.fallbackThumbnailUrl
+    : '';
+
+  const iframeSrc = useMemo(() => {
+    if (!parsed) return '';
+    const origin =
+      typeof window !== 'undefined' ? `&origin=${encodeURIComponent(window.location.origin)}` : '';
+    return `${parsed.embedUrl}&autoplay=1${origin}`;
+  }, [parsed]);
 
   return (
     <section
@@ -117,16 +153,23 @@ export function CinemaRoom({ onFilmStart }: CinemaRoomProps) {
               <div
                 className={`relative mx-auto overflow-hidden rounded-2xl border border-brass/40 bg-night shadow-[0_28px_70px_rgba(0,0,0,0.72)] transition-all duration-500 ${
                   isPortrait
-                    ? 'aspect-[9/16] w-full max-w-[330px] sm:max-w-[370px]'
+                    ? 'aspect-[9/16] w-full max-w-[340px] sm:max-w-[380px]'
                     : 'aspect-video w-full'
                 }`}
               >
                 {playing ? (
                   <iframe
+                    ref={iframeRef}
                     className="w-full h-full"
-                    src={`${parsed.embedUrl}&autoplay=1`}
+                    src={iframeSrc}
                     title={`Birthday film for ${STORY_CONFIG.recipientShort}`}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    onLoad={() => {
+                      requestHighestQuality();
+                      window.setTimeout(requestHighestQuality, 650);
+                      window.setTimeout(requestHighestQuality, 1600);
+                    }}
                     allowFullScreen
                   />
                 ) : (
@@ -138,25 +181,34 @@ export function CinemaRoom({ onFilmStart }: CinemaRoomProps) {
                     className="group relative w-full h-full block focus:outline-none"
                   >
                     <img
-                      src={parsed.thumbnailUrl}
+                      src={thumbnailSrc}
                       alt="Birthday film preview frame"
-                      className="w-full h-full object-cover opacity-75 group-hover:opacity-90 group-hover:scale-[1.03] transition-all duration-700"
+                      onError={() => {
+                        setThumbStage((prev) =>
+                          prev === 'portrait'
+                            ? 'hd'
+                            : prev === 'hd'
+                              ? 'fallback'
+                              : 'fallback'
+                        );
+                      }}
+                      className="w-full h-full object-cover opacity-85 group-hover:opacity-100 group-hover:scale-[1.03] transition-all duration-700"
                     />
                     <div
                       aria-hidden
-                      className="absolute inset-0 bg-gradient-to-t from-night/90 via-night/35 to-night/45"
+                      className="absolute inset-0 bg-gradient-to-t from-night/90 via-night/25 to-night/45"
                     />
 
                     {/* Twin parting velvet theater curtains */}
                     <span
                       aria-hidden
-                      className={`absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-[#0a2318] via-[#0e2d1f]/90 to-transparent transition-transform duration-500 ease-in-out ${
+                      className={`absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-[#0a2318] via-[#0e2d1f]/80 to-transparent transition-transform duration-500 ease-in-out ${
                         curtainOpen ? '-translate-x-full' : 'translate-x-0'
                       }`}
                     />
                     <span
                       aria-hidden
-                      className={`absolute inset-y-0 right-0 w-1/2 bg-gradient-to-l from-[#0a2318] via-[#0e2d1f]/90 to-transparent transition-transform duration-500 ease-in-out ${
+                      className={`absolute inset-y-0 right-0 w-1/2 bg-gradient-to-l from-[#0a2318] via-[#0e2d1f]/80 to-transparent transition-transform duration-500 ease-in-out ${
                         curtainOpen ? 'translate-x-full' : 'translate-x-0'
                       }`}
                     />
@@ -166,7 +218,7 @@ export function CinemaRoom({ onFilmStart }: CinemaRoomProps) {
                         curtainOpen ? 'opacity-0' : 'opacity-100'
                       }`}
                     >
-                      <span className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border border-brass/75 bg-night/75 backdrop-blur-sm grid place-items-center transition-transform duration-300 group-hover:scale-110 group-hover:bg-brass group-hover:text-night text-champagne shadow-[0_12px_40px_rgba(0,0,0,0.65)]">
+                      <span className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border border-brass/85 bg-night/75 backdrop-blur-md grid place-items-center transition-transform duration-300 group-hover:scale-110 group-hover:bg-brass group-hover:text-night text-champagne shadow-[0_14px_42px_rgba(0,0,0,0.75)]">
                         <svg
                           viewBox="0 0 24 24"
                           className="w-7 h-7 ml-0.5"
@@ -175,17 +227,35 @@ export function CinemaRoom({ onFilmStart }: CinemaRoomProps) {
                           <path d="M8 5.5v13l11-6.5-11-6.5z" />
                         </svg>
                       </span>
-                      <span className="mt-4 serif italic text-xl sm:text-2xl text-ivory">
+                    </div>
+
+                    <div
+                      className={`absolute inset-x-0 bottom-0 pb-6 pt-12 px-4 bg-gradient-to-t from-night via-night/80 to-transparent transition-opacity duration-300 ${
+                        curtainOpen ? 'opacity-0' : 'opacity-100'
+                      }`}
+                    >
+                      <span className="block serif italic text-2xl text-ivory drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
                         Begin the film
+                      </span>
+                      <span className="mt-1 block text-[10px] tracking-[0.26em] uppercase text-champagne/90">
+                        HD 1080p Portrait · Tap to Play
                       </span>
                     </div>
                   </button>
                 )}
               </div>
 
-              {!YOUTUBE_VIDEO_URL.trim() && (
-                <div className="mt-5 flex flex-wrap items-center justify-center gap-3 text-[11px] tracking-[0.18em] uppercase text-cream/70">
-                  <span>Previewing link</span>
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-4 text-[11px] tracking-[0.18em] uppercase text-cream/65">
+                <a
+                  href={parsed.watchUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-brass hover:text-champagne underline underline-offset-4 transition"
+                >
+                  Open in YouTube ↗
+                </a>
+
+                {!YOUTUBE_VIDEO_URL.trim() && (
                   <button
                     id="clear-youtube-preview-btn"
                     type="button"
@@ -199,14 +269,14 @@ export function CinemaRoom({ onFilmStart }: CinemaRoomProps) {
                   >
                     Change or clear link
                   </button>
-                </div>
-              )}
+                )}
+              </div>
             </>
           ) : (
             <div
               className={`mx-auto rounded-2xl border border-dashed border-brass/35 bg-night/55 px-6 flex flex-col items-center justify-center transition-all duration-500 ${
                 isPortrait
-                  ? 'aspect-[9/16] max-w-[330px] sm:max-w-[370px] py-10'
+                  ? 'aspect-[9/16] max-w-[340px] sm:max-w-[380px] py-10'
                   : 'py-14 sm:py-16 w-full'
               }`}
             >

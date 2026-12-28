@@ -2,20 +2,24 @@ export interface ParsedYouTubeVideo {
   videoId: string;
   embedUrl: string;
   watchUrl: string;
-  thumbnailUrl: string;
+  isShorts: boolean;
+  portraitThumbnailUrl: string;
+  hdThumbnailUrl: string;
+  fallbackThumbnailUrl: string;
 }
 
 const ID_PATTERN = /^[a-zA-Z0-9_-]{11}$/;
 
 /**
  * Parses standard YouTube watch links, youtu.be short links, Shorts, Live,
- * embed URLs, or bare 11-character video IDs into a clean embed payload.
+ * embed URLs, or bare 11-character video IDs into a clean HD embed payload.
  */
 export function parseYouTubeUrl(raw: string): ParsedYouTubeVideo | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
 
   let videoId = '';
+  let isShorts = false;
 
   if (ID_PATTERN.test(trimmed)) {
     videoId = trimmed;
@@ -45,6 +49,9 @@ export function parseYouTubeUrl(raw: string): ParsedYouTubeVideo | null {
           );
           if (prefixIdx !== -1 && segments[prefixIdx + 1]) {
             videoId = segments[prefixIdx + 1];
+            if (segments[prefixIdx] === 'shorts') {
+              isShorts = true;
+            }
           }
         }
       }
@@ -57,8 +64,13 @@ export function parseYouTubeUrl(raw: string): ParsedYouTubeVideo | null {
 
   return {
     videoId,
-    embedUrl: `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1&enablejsapi=1`,
-    watchUrl: `https://www.youtube.com/watch?v=${videoId}`,
-    thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+    isShorts,
+    embedUrl: `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&vq=hd1080&hd=1&enablejsapi=1`,
+    watchUrl: isShorts
+      ? `https://www.youtube.com/shorts/${videoId}`
+      : `https://www.youtube.com/watch?v=${videoId}`,
+    portraitThumbnailUrl: `https://i.ytimg.com/vi/${videoId}/oar2.jpg`,
+    hdThumbnailUrl: `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`,
+    fallbackThumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
   };
 }

@@ -1,5 +1,6 @@
 // Paste any YouTube link (watch?v=..., youtu.be/..., shorts/..., or embed URL) here:
-export const YOUTUBE_VIDEO_URL = '';
+export const YOUTUBE_VIDEO_URL =
+  'https://youtube.com/shorts/ONMSiOq92XU?si=lWZ5sjIgJCYdRK-y';
 export const YOUTUBE_VIDEO_ORIENTATION: 'portrait' | 'landscape' = 'portrait';
 
 export interface KeepsakeNote {
